@@ -11,7 +11,7 @@ No server.  No remote APIs.  No external requests.  No analytics.
 
 ## Run locally
 
-`app/` is the web root. Camera access requires a secure context, so the page must be served over `https://` or `http://localhost`.
+The web root is the repository root: the page is `index.html`, and its CSS, JS, and vendor files are in `assets/`. Camera access requires a secure context, so the page must be served over `https://` or `http://localhost`.
 
 Serve it via whatever mechanism you choose.  It can be served differently for each device.
 
