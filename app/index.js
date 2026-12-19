@@ -1,0 +1,123 @@
+'use strict';
+
+// qrcode-generator encodes ISO-8859-1 by default; UTF-8 keeps emoji and accents intact.
+qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+
+const qrInput = document.getElementById('qr-input');
+const qrImage = document.getElementById('qr-image');
+const qrMessage = document.getElementById('qr-message');
+
+function renderQr() {
+	if (qrInput.value === '') {
+		qrImage.hidden = true;
+		qrImage.removeAttribute('src');
+		qrMessage.textContent = '';
+		return;
+	}
+	try {
+		const qr = qrcode(0, 'L');
+		qr.addData(qrInput.value);
+		qr.make();
+		qrImage.src = qr.createDataURL(4);
+		qrImage.hidden = false;
+		qrMessage.textContent = '';
+	} catch (error) {
+		qrImage.hidden = true;
+		qrImage.removeAttribute('src');
+		qrMessage.textContent = 'This text is too long to fit in a QR code.';
+	}
+}
+
+qrInput.addEventListener('input', renderQr);
+
+const scanButton = document.getElementById('scan-button');
+const scanVideo = document.getElementById('scan-video');
+const scanCanvas = document.getElementById('scan-canvas');
+const scanMessage = document.getElementById('scan-message');
+const scanResult = document.getElementById('scan-result');
+
+// Decoding a full-resolution frame is slow and buys nothing, so frames are downscaled first.
+const MAX_SCAN_EDGE = 640;
+
+let stream = null;
+let frameHandle = 0;
+
+function stopCamera() {
+	if (frameHandle !== 0) {
+		cancelAnimationFrame(frameHandle);
+		frameHandle = 0;
+	}
+	if (stream !== null) {
+		for (const track of stream.getTracks()) {
+			track.stop();
+		}
+		stream = null;
+	}
+	scanVideo.srcObject = null;
+	scanVideo.hidden = true;
+}
+
+function scanFrame() {
+	if (scanVideo.videoWidth === 0) {
+		frameHandle = requestAnimationFrame(scanFrame);
+		return;
+	}
+	const scale = Math.min(1, MAX_SCAN_EDGE / Math.max(scanVideo.videoWidth, scanVideo.videoHeight));
+	const width = Math.round(scanVideo.videoWidth * scale);
+	const height = Math.round(scanVideo.videoHeight * scale);
+	scanCanvas.width = width;
+	scanCanvas.height = height;
+	const context = scanCanvas.getContext('2d', { willReadFrequently: true });
+	context.drawImage(scanVideo, 0, 0, width, height);
+	const frame = context.getImageData(0, 0, width, height);
+	const found = jsQR(frame.data, width, height);
+	if (found !== null) {
+		stopCamera();
+		scanResult.value = found.data;
+		scanResult.hidden = false;
+		scanMessage.textContent = '';
+		return;
+	}
+	frameHandle = requestAnimationFrame(scanFrame);
+}
+
+function cameraErrorMessage(error) {
+	if (error && error.name === 'NotAllowedError') {
+		return 'Camera access was denied. Allow camera permission for this page and try again.';
+	}
+	if (error && error.name === 'NotFoundError') {
+		return 'No camera was found on this device.';
+	}
+	return 'The camera could not be opened.';
+}
+
+async function startScan() {
+	if (stream !== null) {
+		return;
+	}
+	scanMessage.textContent = '';
+	scanResult.hidden = true;
+	scanResult.value = '';
+	if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+		scanMessage.textContent = 'This browser cannot use the camera here. Open the page over https or http://localhost.';
+		return;
+	}
+	try {
+		stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+	} catch (error) {
+		scanMessage.textContent = cameraErrorMessage(error);
+		return;
+	}
+	scanVideo.srcObject = stream;
+	scanVideo.hidden = false;
+	try {
+		await scanVideo.play();
+	} catch (error) {
+		stopCamera();
+		scanMessage.textContent = 'The camera stream could not be started.';
+		return;
+	}
+	frameHandle = requestAnimationFrame(scanFrame);
+}
+
+scanButton.addEventListener('click', startScan);

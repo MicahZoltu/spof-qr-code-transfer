@@ -1,0 +1,69 @@
+body {
+	margin: 0;
+	padding: 1rem;
+	font-family: system-ui, sans-serif;
+	line-height: 1.5;
+	color: #111;
+	background: #f4f4f4;
+}
+
+main {
+	max-width: 32rem;
+	margin: 0 auto;
+}
+
+h1 {
+	font-size: 1.4rem;
+	margin: 0 0 1rem;
+}
+
+section {
+	margin-bottom: 1.5rem;
+	padding: 1rem;
+	background: #fff;
+	border: 1px solid #ddd;
+	border-radius: 8px;
+}
+
+h2 {
+	font-size: 1.1rem;
+	margin: 0 0 0.75rem;
+}
+
+textarea {
+	width: 100%;
+	box-sizing: border-box;
+	padding: 0.5rem;
+	font: inherit;
+}
+
+button {
+	padding: 0.5rem 1rem;
+	font: inherit;
+	cursor: pointer;
+}
+
+#qr-image {
+	display: block;
+	width: 320px;
+	max-width: 100%;
+	height: auto;
+	margin-top: 1rem;
+	image-rendering: pixelated;
+}
+
+video,
+canvas {
+	display: block;
+	max-width: 100%;
+	margin-top: 1rem;
+}
+
+.message {
+	margin: 0.5rem 0 0;
+	color: #a00;
+}
+
+[hidden] {
+	display: none !important;
+}
