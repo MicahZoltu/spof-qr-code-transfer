@@ -1,6 +1,6 @@
 // jsQR 1.4.0 — Apache License 2.0 — upstream dist, unminified.
 // Source: https://unpkg.com/jsqr@1.4.0/dist/jsQR.js
-// Retrieved: 2026-12-19. sha256 of the original downloaded bytes: bc40c8a15196236b2314db0856f72ca0b49980cd5413b8c852a7349f5fee0859
+// Retrieved: 2026-12-19. sha256 of the unmodified upstream file, whose first line is the line after this header's blank line: bc40c8a15196236b2314db0856f72ca0b49980cd5413b8c852a7349f5fee0859
 // The upstream dist carries no license header of its own; the license is the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0).
 
 (function webpackUniversalModuleDefinition(root, factory) {

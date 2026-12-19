@@ -1,6 +1,6 @@
 // qrcode-generator 1.4.4 — MIT License — upstream dist, unminified.
 // Source: https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js
-// Retrieved: 2026-12-19. sha256 of the original downloaded bytes: 18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780
+// Retrieved: 2026-12-19. sha256 of the unmodified upstream file, whose first line is the line after this header's blank line: 18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780
 // The library license and copyright notice follow verbatim below.
 
 //---------------------------------------------------------------------

@@ -29,6 +29,8 @@ function renderQr() {
 }
 
 qrInput.addEventListener('input', renderQr);
+// Firefox restores textarea contents on reload without firing input, so the restored text needs an initial render.
+renderQr();
 
 const scanButton = document.getElementById('scan-button');
 const scanVideo = document.getElementById('scan-video');
@@ -38,9 +40,22 @@ const scanResult = document.getElementById('scan-result');
 
 // Decoding a full-resolution frame is slow and buys nothing, so frames are downscaled first.
 const MAX_SCAN_EDGE = 640;
+const SCAN_START_LABEL = 'Scan with camera';
+const SCAN_STOP_LABEL = 'Stop scanning';
 
 let stream = null;
 let frameHandle = 0;
+// Covers the whole start-to-stop span, including the permission prompt, so only one stream and one frame loop can exist.
+let scanActive = false;
+// True only while getUserMedia is pending; the button is inert then so a second stream cannot start.
+let scanPending = false;
+
+function setScanState(state) {
+	scanActive = state !== 'idle';
+	scanPending = state === 'pending';
+	scanButton.textContent = state === 'running' ? SCAN_STOP_LABEL : SCAN_START_LABEL;
+	scanButton.disabled = state === 'pending';
+}
 
 function stopCamera() {
 	if (frameHandle !== 0) {
@@ -55,22 +70,31 @@ function stopCamera() {
 	}
 	scanVideo.srcObject = null;
 	scanVideo.hidden = true;
+	setScanState('idle');
 }
 
 function scanFrame() {
+	frameHandle = 0;
 	if (scanVideo.videoWidth === 0) {
 		frameHandle = requestAnimationFrame(scanFrame);
 		return;
 	}
-	const scale = Math.min(1, MAX_SCAN_EDGE / Math.max(scanVideo.videoWidth, scanVideo.videoHeight));
-	const width = Math.round(scanVideo.videoWidth * scale);
-	const height = Math.round(scanVideo.videoHeight * scale);
-	scanCanvas.width = width;
-	scanCanvas.height = height;
-	const context = scanCanvas.getContext('2d', { willReadFrequently: true });
-	context.drawImage(scanVideo, 0, 0, width, height);
-	const frame = context.getImageData(0, 0, width, height);
-	const found = jsQR(frame.data, width, height);
+	let found = null;
+	try {
+		const scale = Math.min(1, MAX_SCAN_EDGE / Math.max(scanVideo.videoWidth, scanVideo.videoHeight));
+		const width = Math.round(scanVideo.videoWidth * scale);
+		const height = Math.round(scanVideo.videoHeight * scale);
+		scanCanvas.width = width;
+		scanCanvas.height = height;
+		const context = scanCanvas.getContext('2d', { willReadFrequently: true });
+		context.drawImage(scanVideo, 0, 0, width, height);
+		const frame = context.getImageData(0, 0, width, height);
+		found = jsQR(frame.data, width, height);
+	} catch (error) {
+		stopCamera();
+		scanMessage.textContent = 'The camera frame could not be read. Try scanning again.';
+		return;
+	}
 	if (found !== null) {
 		stopCamera();
 		scanResult.value = found.data;
@@ -92,19 +116,19 @@ function cameraErrorMessage(error) {
 }
 
 async function startScan() {
-	if (stream !== null) {
-		return;
-	}
+	setScanState('pending');
 	scanMessage.textContent = '';
 	scanResult.hidden = true;
 	scanResult.value = '';
 	if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+		setScanState('idle');
 		scanMessage.textContent = 'This browser cannot use the camera here. Open the page over https or http://localhost.';
 		return;
 	}
 	try {
 		stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
 	} catch (error) {
+		setScanState('idle');
 		scanMessage.textContent = cameraErrorMessage(error);
 		return;
 	}
@@ -117,7 +141,19 @@ async function startScan() {
 		scanMessage.textContent = 'The camera stream could not be started.';
 		return;
 	}
+	setScanState('running');
 	frameHandle = requestAnimationFrame(scanFrame);
 }
 
-scanButton.addEventListener('click', startScan);
+function onScanButtonClick() {
+	if (scanPending) {
+		return;
+	}
+	if (scanActive) {
+		stopCamera();
+		return;
+	}
+	startScan();
+}
+
+scanButton.addEventListener('click', onScanButtonClick);

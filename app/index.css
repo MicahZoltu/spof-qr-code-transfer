@@ -43,9 +43,11 @@ button {
 	cursor: pointer;
 }
 
+/* Natural width so dense codes stay large enough to scan; small codes keep the 320px floor. */
 #qr-image {
 	display: block;
-	width: 320px;
+	width: auto;
+	min-width: min(320px, 100%);
 	max-width: 100%;
 	height: auto;
 	margin-top: 1rem;
